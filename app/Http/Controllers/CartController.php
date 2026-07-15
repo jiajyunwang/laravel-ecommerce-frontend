@@ -9,7 +9,10 @@ use Illuminate\Http\Request;
 class CartController extends Controller
 {
     public function index(){
-        $cart = Cart::with('product')
+        $cart = Cart::select([
+                'id', 'product_id', 'quantity', 'amount'
+            ])
+            ->with('product:id,title,price')
             ->where('user_id',auth()->user()->id)
             ->orderBy('updated_at', 'desc')
             ->get();

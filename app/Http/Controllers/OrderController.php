@@ -120,9 +120,14 @@ class OrderController extends Controller
     {   
         $this->validate($request,[
             'name'=>'string|required',
-            'cellphone'=>'string|digits:10|required',
+            'cellphone'=>'string|digits:10|required|regex:/^09\d{8}$/',
             'address'=>'string|required',
-            'paymentMethod'=>'string|required'
+            'paymentMethod'=>'string|required|in:creditCard,COD',
+        ],[
+            'nickname.required' => '暱稱為必填',
+            'cellphone.required' => '手機號碼為必填',
+            'cellphone.regex' => '手機號碼格式錯誤',
+            'address.required' => '地址為必填',
         ]);
 
         $data = $request->all();
@@ -189,8 +194,11 @@ class OrderController extends Controller
         $carts = [];
         $subTotal = 0;
         foreach ($ids as $id) {
-            $cart = Cart::where('user_id', Auth::user()->id)
-                ->with('product')
+            $cart = Cart::select([
+                    'id','product_id', 'quantity', 'amount'
+                ])
+                ->where('user_id', Auth::user()->id)
+                ->with('product:id,title,price')
                 ->findOrFail($id);
             $cart->title = $cart->product->title;
             $cart->price = $cart->product->price;

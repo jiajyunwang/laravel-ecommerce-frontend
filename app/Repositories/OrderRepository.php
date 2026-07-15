@@ -10,7 +10,10 @@ class OrderRepository
 {
     public function userPaginate($type, $page) 
     {
-        $orders =  Order::with('order_details')
+        $orders =  Order::select([
+                'id', 'order_number', 'total_amount', 'isReview'
+            ])
+            ->with('order_details:id,order_number,title,quantity,amount')
             ->where('user_id', Auth::user()->id)
             ->where('status', $type)
             ->orderBy('created_at', 'desc')
@@ -21,7 +24,21 @@ class OrderRepository
 
     public function userFind($id) 
     {
-        $order = Order::with('order_details')
+        $order = Order::select([
+                'order_number', 
+                'status', 
+                'note', 
+                'sub_total', 
+                'name', 
+                'phone', 
+                'address', 
+                'payment_method',
+                'shipping_fee',
+                'total_amount',
+                'isReview',
+                'user_id'
+            ])
+            ->with('order_details:id,slug,order_number,title,price,quantity,amount')
             ->where('user_id', Auth::user()->id)
             ->where('id', $id)
             ->first();

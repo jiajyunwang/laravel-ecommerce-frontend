@@ -17,27 +17,7 @@ use Illuminate\Http\Request;
 use App\Events\SendMessage;
 use App\Services\ElasticsearchService;
 
-class FrontendController extends Controller
-{
-    public function productSearch(Request $request, ElasticsearchService $elasticsearchService){
-        
-        $search = $request->query('search');
-        $sortBy = $request->query('sortBy', '_score');
-        $sortOrder = $request->query('sortOrder', 'desc');
-        $perPage = 30;
-        $products = $elasticsearchService->searchProducts($request, $perPage);
-        
-        foreach ($products as $product){
-            $reviewCount = count(ProductReview::where('product_id', $product->id)->get());
-            $average = round(ProductReview::where('product_id', $product->id)->avg('rate'), 1);
-            $percentage = ($average/5)*100;
-            $product->reviewCount = $reviewCount;
-            $product->average = $average;
-            $product->percentage = $percentage; 
-        }
-
-        return view('frontend.index', compact('products', 'search', 'sortBy', 'sortOrder'));
-    }
+class FrontendController extends Controller {
 
     public function index(){
         $products = Product::where('status', 'active')->paginate(30);
@@ -95,8 +75,8 @@ class FrontendController extends Controller
 
     public function loginSubmit(Request $request){
         $this->validate($request,[
-            'email'=>'email',
-            'password'=>'min:8',
+            'email'=>'required|email',
+            'password'=>'required|min:8',
         ],[
             'email.email' => 'Email 格式錯誤',
             'password.min' => '密碼至少需要 8 個字元',
@@ -140,12 +120,14 @@ class FrontendController extends Controller
 
     public function accountSubmit(Request $request){
         $this->validate($request,[
-            'name'=>'string|nullable',
-            'cellphone'=>'string|digits:10|nullable',
-            'address'=>'string|nullable',
+            'nickname'=>'required',
+            'cellphone'=>'string|regex:/^09\d{8}$/',
+        ],[
+            'nickname.required' => '暱稱為必填',
+            'cellphone.regex' => '手機號碼格式錯誤',
         ]);
         
-        $user=Auth::user();
+        $user = Auth::user();
         $data = $request->all();
         $user->fill($data)->save();
 
@@ -153,16 +135,18 @@ class FrontendController extends Controller
     }
 
     public function productDetail($slug){
-        $product = Product::where('id', $slug)->where('status', 'active')->first();
-        $reviewCount = count(ProductReview::with('users')->Where('product_id', $product->id)->get());
+        $product = Product::select(['id', 'title', 'description', 'photo', 'stock', 'price'])
+            ->where('id', $slug)
+            ->where('status', 'active')
+            ->first();
+        $reviewCount = count(ProductReview::Where('product_id', $product->id)->get());
         $average = round(ProductReview::Where('product_id', $product->id)->avg('rate'), 1);
         $percentage = $average/5*100;
         $homeDeliveryFee = config('shipping.home_delivery');
 
-        $reviews = ProductReview::with('users')
+        $reviews = ProductReview::select(['rate'])
             ->Where('product_id', $product->id)
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+            ->get();
         foreach($reviews as $review){
             $review->percentage = ($review->rate)/5*100;
         }
@@ -181,15 +165,6 @@ class FrontendController extends Controller
             $result['alreadyInCart'] = $already_cart->quantity ?? 0;
         }
 
-
-        // return view('frontend.pages.product_detail')
-        //         ->with('product', $product)
-        //         ->with('homeDeliveryFee', $homeDeliveryFee)
-        //         ->with('reviews', $reviews)
-        //         ->with('average', $average)
-        //         ->with('percentage', $percentage)
-        //         ->with('reviewCount', $reviewCount);
-
         return response()->json($result);  
     }
 
@@ -199,7 +174,10 @@ class FrontendController extends Controller
         $sortOrder  = $request->query('sort_order'); 
         $productId = $request->query('product_id');
 
-        $reviews = ProductReview::with('users')
+        $reviews = ProductReview::select([
+                'id', 'user_id', 'review', 'rate', 'created_at'
+            ])
+            ->with('users:id,nickname')
             ->Where('product_id', $productId)
             ->orderBy($sortBy, $sortOrder)
             ->paginate(10);
@@ -217,14 +195,20 @@ class FrontendController extends Controller
         }
         
         $request->validate([
-            'quantity' => 'required',
+            'requestAction' => 'required|string|in:checkout,cart-to-checkout,cart',
+            'product_id' => 'required|integer|gt:0',
+            'quantity'   => 'required|integer|gt:0',
         ]);
 
         $slug = $request->product_id;
 
         if($request->requestAction=="checkout") {
             $products = [];
-            $product = Product::where('id', $slug)->first();
+            $product = Product::select([
+                    'id', 'title', 'price'
+                ])
+                ->where('id', $slug)
+                ->first();
             $product->quantity = $request->quantity;
             $product->amount = $product->quantity * $product->price;
             array_push($products, $product); 
@@ -410,7 +394,7 @@ class FrontendController extends Controller
     }
 
     public function apiProducts(Request $request){
-        $products = Product::where('status', 'active')->paginate(30);
+        $products = Product::select(['id', 'title', 'photo', 'price'])->where('status', 'active')->paginate(30);
         foreach ($products as $product) {
             $reviewCount = count(ProductReview::with('users')->where('product_id', $product->id)->get());
             $average = round(ProductReview::where('product_id', $product->id)->avg('rate'), 1);

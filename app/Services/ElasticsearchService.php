@@ -32,6 +32,12 @@ class ElasticsearchService
         $params = [
             'index' => $index,
             'body' => [
+                '_source' => [
+                    'id',
+                    'title',
+                    'photo',
+                    'price',
+                ],
                 'from' => ($page - 1) * $perPage,
                 'size' => $perPage,
                 'sort' => [
@@ -66,7 +72,7 @@ class ElasticsearchService
     }
 
     public function searchProducts($request, $perPage){
-        $term = $request->query('search');
+        $term = trim($request->query('search'));
         $page = $request->query('page', 1);
         $sortBy = $request->query('sortBy', '_score');
         $sortOrder = $request->query('sortOrder', 'desc');
