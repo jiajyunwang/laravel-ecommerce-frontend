@@ -85,8 +85,8 @@ class FrontendController extends Controller {
         if(Auth::attempt(['email' => $data['email'], 'password' => $data['password'], 'status'=>'active'])){
             $request->session()->regenerate();
             Session::put('user', $data['email']);
-            // $token = $this->tokenCreate();
-            // Session::put('token', $token);
+            $token = $this->tokenCreate();
+            Session::put('token', $token);
             return response()->json(['user' => [ 'email' => Auth::user()->email ]]);
         }
         else{
@@ -435,6 +435,7 @@ class FrontendController extends Controller {
                 'id'    => Auth::user()->id,
                 'email' => Auth::user()->email,
                 'role'  => Auth::user()->role,
+                'token' => session('token')
             ],
             'cartCount' => $cartCount,
         ]);
