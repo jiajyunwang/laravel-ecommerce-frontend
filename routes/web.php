@@ -10,7 +10,6 @@ use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\Auth\LoginController;
 
-Auth::routes(['register' => false]);
 
 
 // Route::get('/', [FrontendController::class, 'index'])->name('home');
@@ -30,9 +29,6 @@ Route::post('/request-action', [FrontendController::class, 'requestAction'])->na
 
 Route::get('/product/search', [FrontendController::class, 'productSearch'])->name('product.search');
 
-Route::middleware('user')->get('/users', function () {
-    return isset(Auth::user()->email);
-});
 
 Route::group(['prefix' => '/user', 'middleware' => ['user']], function () {
     Route::get('/', [FrontendController::class, 'index'])->name('user');

@@ -20,6 +20,10 @@ Route::get('/products/search', [FrontendController::class, 'apiProductSearch']);
 Route::get('/product-detail/{slug}', [FrontendController::class, 'productDetail']);
 Route::get('/reviews/fetch', [FrontendController::class, 'fetchReviews']);
 
+Route::middleware('user')->get('/users', function () {
+    return isset(Auth::user()->email);
+});
+
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->group(function () {
     Route::get('/stats', [AdminController::class, 'apiStats']);
