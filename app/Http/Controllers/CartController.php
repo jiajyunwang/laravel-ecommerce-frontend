@@ -12,7 +12,7 @@ class CartController extends Controller
         $cart = Cart::select([
                 'id', 'product_id', 'quantity', 'amount'
             ])
-            ->with('product:id,title,price')
+            ->with('product:id,title,price,stock')
             ->where('user_id',auth()->user()->id)
             ->orderBy('updated_at', 'desc')
             ->get();

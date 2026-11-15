@@ -54,5 +54,11 @@ Route::group(['prefix' => '/user', 'middleware' => ['user']], function () {
     Route::post('/chat/mark-as-read', [FrontendController::class, 'markAsRead']);
 });
 
+Route::group(['prefix' => '/admin', 'middleware' => ['auth', 'admin']], function () {
+    Route::get('/chat/room-list', [FrontendController::class, 'fetchRoomList']);
+    Route::get('/chat/messages', [FrontendController::class, 'fetchAdminRoomMessages']);
+});
+
+
 Route::prefix('api')->group(base_path('routes/api.php'));
 

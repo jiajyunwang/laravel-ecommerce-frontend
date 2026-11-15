@@ -59,6 +59,31 @@ class FrontendController extends Controller {
         }       
     }
 
+    public function apiRegister(Request $request) {
+        $this->validate($request,[
+            'nickname'=>'string|required',
+            'email'=>'email|required|unique:users,email',
+            'password'=>'required|min:8|confirmed',
+        ],[
+            'email.email' => 'Email 格式錯誤',
+            'password.min' => '密碼至少需要 8 個字元',
+        ]);
+
+        $data=$request->all();
+        
+        $check=$this->create($data);
+        // if($check){
+        //     request()->session()->flash('success','Successfully registered');
+        //     return redirect()->route('home');
+        // }
+        // else{
+        //     request()->session()->flash('error','Please try again!');
+        //     return back();
+        //     return response()->json(['messages' => '帳號或密碼錯誤'], 400);
+        // }    
+        return response()->json([]);
+    }
+
     public function create(array $data){
         $user = User::create([
             'nickname'=>$data['nickname'],
@@ -266,6 +291,10 @@ class FrontendController extends Controller {
 
     public function fetchRoomMessages(Request $request){
         $roomId  = Room::where('buyer_id', auth()->user()->id)->select('id')->first();
+        if (!$roomId) {
+            return response()->json([]);
+        }
+
         $roomId = $roomId->id;
         $messageExists = Message::where('room_id', $roomId)->exists();
         if ($messageExists) {
@@ -370,6 +399,10 @@ class FrontendController extends Controller {
         $roomId = Room::where('buyer_id', auth()->user()->id)
             ->select('id')
             ->first();
+
+        if (!$roomId) {
+            return response()->json(0);
+        }
         $unreadMessages = Message::where('room_id', $roomId->id)
             ->where('is_read', 'false')
             ->whereNotIn('sender_id', [auth()->user()->id])
@@ -460,6 +493,45 @@ class FrontendController extends Controller {
         } else {
             return redirect()->back();
         }
+    }
+
+    public function fetchRoomList()
+    {
+        $unreadMessages = Message::where('is_read', 'false')
+            ->whereNotIn('sender_id', [auth()->user()->id])
+            ->get()
+            ->groupBy('room_id')
+            ->map(function ($messages) {
+                return count($messages);
+            });
+    
+        $rooms = Room::with('users')
+            ->orderBy('updated_at', 'desc')
+            ->get()
+            ->map(function ($room) use ($unreadMessages) {
+                $unreadCount = $unreadMessages->get($room->id, 0); 
+                return [
+                    'roomId' => $room->id,
+                    'userId' => $room->buyer_id,
+                    'nickname' => $room->users->nickname,
+                    'unreadCount' => $unreadCount,
+                ];
+            });
+
+        return response()->json($rooms);
+    }
+
+    public function fetchAdminRoomMessages(Request $request){
+        $roomId = $request->query('id');
+        $roomId  = Room::where('id', $roomId)->select('id')->first();
+        $roomId = $roomId->id;
+        $messageExists = Message::where('room_id', $roomId)->exists();
+        if ($messageExists) {
+            $messages = $this->fetchMessages($roomId);
+            $groupedMessages = $messages->groupBy('date');
+            return response()->json($groupedMessages);
+        }
+        return response()->json([]);
     }
 }
 

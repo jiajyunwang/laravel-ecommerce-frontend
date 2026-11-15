@@ -25,6 +25,7 @@ class OrderRepository
     public function userFind($id) 
     {
         $order = Order::select([
+                'id',
                 'order_number', 
                 'status', 
                 'note', 
