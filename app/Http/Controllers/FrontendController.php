@@ -130,7 +130,7 @@ class FrontendController extends Controller {
     public function logout(){
         Session::forget('user');
         Auth::logout();
-        return response()->json(['message' => '帳號或密碼錯誤']);
+        return response()->json(['message' => '已登出']);
     }
 
     public function account(){
